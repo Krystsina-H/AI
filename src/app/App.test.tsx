@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Task } from '../features/tasks/model/task'
 import { createLocalStorageTaskRepository, TASK_STORAGE_KEY } from '../services/localStorageTaskRepository'
 import type { TaskRepository } from '../services/taskRepository'
@@ -57,12 +57,12 @@ describe('App', () => {
     expect(screen.getByText('Готово: 3')).toBeInTheDocument()
   })
 
-  it('shows zero stats for an invalid persisted envelope', async () => {
+  it('reports loaded tasks even when local storage contains an invalid envelope', async () => {
     localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify({ version: 1, tasks: [{ status: 'todo' }] }))
     render(<App repository={createRepositoryDouble()} />)
 
-    expect(screen.getByText('Всего задач: 0')).toBeInTheDocument()
-    expect(screen.getByText('В работе: 0')).toBeInTheDocument()
+    expect(await screen.findByText('Всего задач: 1')).toBeInTheDocument()
+    expect(screen.getByText('В работе: 1')).toBeInTheDocument()
     expect(screen.getByText('Готово: 0')).toBeInTheDocument()
   })
 
@@ -187,5 +187,104 @@ describe('App', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось сохранить задачу')
     expect(screen.getByRole('dialog', { name: 'Новая задача' })).toBeInTheDocument()
+  })
+})
+
+describe('Overdue statistics', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 13, 0, 30))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each<{ status: Task['status']; dueDate?: string; expected: number }>([
+    { status: 'todo', dueDate: '2026-09-12', expected: 1 },
+    { status: 'in-progress', dueDate: '2026-09-12', expected: 1 },
+    { status: 'done', dueDate: '2026-09-12', expected: 0 },
+    { status: 'todo', dueDate: '2026-09-13', expected: 0 },
+    { status: 'in-progress', dueDate: '2026-09-14', expected: 0 },
+    { status: 'todo', expected: 0 },
+    { status: 'in-progress', dueDate: '', expected: 0 },
+  ])('counts $status with due date $dueDate as $expected overdue', async ({ status, dueDate, expected }) => {
+    const repository = createRepositoryDouble({
+      load: vi.fn().mockResolvedValue({ tasks: [{ ...activeTask, status, dueDate }], recovered: false }),
+    })
+    render(<App repository={repository} />)
+
+    await screen.findByText('Подготовить релиз')
+    expect(screen.getByText(`Просрочено: ${expected}`)).toBeInTheDocument()
+  })
+
+  it('shows zero overdue tasks for an empty board', async () => {
+    const repository = createRepositoryDouble({
+      load: vi.fn().mockResolvedValue({ tasks: [], recovered: false }),
+    })
+    render(<App repository={repository} />)
+
+    expect(await screen.findByText('Просрочено: 0')).toBeInTheDocument()
+  })
+
+  it('updates overdue statistics after creating, editing, moving, deleting, and resetting without remounting', async () => {
+    const user = userEvent.setup()
+    const repository = createLocalStorageTaskRepository(localStorage, {
+      createId: () => 'task-new',
+      now: () => new Date().toISOString(),
+    })
+    render(<App repository={repository} />)
+    expect(await screen.findByText('Просрочено: 1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Новая задача' }))
+    await user.type(screen.getByRole('textbox', { name: 'Название' }), 'Просроченная задача')
+    await user.type(screen.getByLabelText('Срок'), '2026-09-12')
+    await user.click(screen.getByRole('button', { name: 'Создать' }))
+    expect(await screen.findByText('Просрочено: 2')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Редактировать: Просроченная задача' }))
+    await user.clear(screen.getByLabelText('Срок'))
+    await user.type(screen.getByLabelText('Срок'), '2026-09-13')
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(await screen.findByText('Просрочено: 1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Редактировать: Просроченная задача' }))
+    await user.clear(screen.getByLabelText('Срок'))
+    await user.type(screen.getByLabelText('Срок'), '2026-09-12')
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(await screen.findByText('Просрочено: 2')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Редактировать: Просроченная задача' }))
+    await user.clear(screen.getByLabelText('Срок'))
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(await screen.findByText('Просрочено: 1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Переместить: Подготовить релиз' }))
+    expect(await screen.findByText('Просрочено: 0')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Переместить: Подготовить релиз' }))
+    expect(await screen.findByText('Просрочено: 1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Удалить: Подготовить релиз' }))
+    await user.click(screen.getByRole('button', { name: 'Удалить задачу' }))
+    expect(await screen.findByText('Просрочено: 0')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Восстановить пример' }))
+    await user.click(screen.getByRole('button', { name: 'Восстановить задачи' }))
+    expect(await screen.findByText('Просрочено: 1')).toBeInTheDocument()
+    expect(screen.getByText('Всего задач: 6')).toBeInTheDocument()
+  })
+
+  it('preserves the overdue count when a status update fails', async () => {
+    const user = userEvent.setup()
+    const repository = createRepositoryDouble({
+      update: vi.fn().mockRejectedValue(new Error('write failed')),
+    })
+    render(<App repository={repository} />)
+    expect(await screen.findByText('Просрочено: 1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Переместить: Подготовить релиз' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось сохранить задачу')
+    expect(screen.getByText('Просрочено: 1')).toBeInTheDocument()
   })
 })
