@@ -1,0 +1,37 @@
+Invocation: /task-check overdue (manual execution of SKILL.md)
+Command: npm test -- src/app/App.test.tsx -t "Overdue statistics" --reporter=verbose
+
+> task-board-starter@0.0.0 test
+> vitest run src/app/App.test.tsx -t Overdue statistics --reporter=verbose
+
+
+ RUN  v5.0.0 D:/REDEV/Fullstack/task-board-starter
+
+ ↓ src/app/App.test.tsx > App > reports board totals from persisted data
+ ↓ src/app/App.test.tsx > App > reports loaded tasks even when local storage contains an invalid envelope
+ ↓ src/app/App.test.tsx > App > renders tasks in their status columns after loading
+ ↓ src/app/App.test.tsx > App > creates a task from the dialog
+ ↓ src/app/App.test.tsx > App > edits the title and priority of an existing task
+ ↓ src/app/App.test.tsx > App > clears an existing due date when editing a task
+ ↓ src/app/App.test.tsx > App > moves a task to the next status with an accessible button
+ ↓ src/app/App.test.tsx > App > deletes a task only after confirmation
+ ↓ src/app/App.test.tsx > App > resets the board only after confirmation
+ ↓ src/app/App.test.tsx > App > shows a recovery notice returned by the repository
+ ↓ src/app/App.test.tsx > App > shows an error and keeps the dialog open when saving fails
+ ✓ src/app/App.test.tsx > Overdue statistics > counts todo with due date 2026-09-12 as 1 overdue 78ms
+ ✓ src/app/App.test.tsx > Overdue statistics > counts in-progress with due date 2026-09-12 as 1 overdue 23ms
+ ✓ src/app/App.test.tsx > Overdue statistics > counts done with due date 2026-09-12 as 0 overdue 32ms
+ ✓ src/app/App.test.tsx > Overdue statistics > counts todo with due date 2026-09-13 as 0 overdue 30ms
+ ✓ src/app/App.test.tsx > Overdue statistics > counts in-progress with due date 2026-09-14 as 0 overdue 32ms
+ ✓ src/app/App.test.tsx > Overdue statistics > counts todo with due date undefined as 0 overdue 17ms
+ ✓ src/app/App.test.tsx > Overdue statistics > counts in-progress with due date  as 0 overdue 29ms
+ ✓ src/app/App.test.tsx > Overdue statistics > shows zero overdue tasks for an empty board 8ms
+ ✓ src/app/App.test.tsx > Overdue statistics > updates overdue statistics after creating, editing, moving, deleting, and resetting without remounting 4227ms
+ ✓ src/app/App.test.tsx > Overdue statistics > preserves the overdue count when a status update fails 123ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed | 11 skipped (21)
+   Start at  15:14:54
+   Duration  7.60s (tests 63%, environment 22%, transform 5%, setup 5%, import 4%)
+
+Exit code: 0

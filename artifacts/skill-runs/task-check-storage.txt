@@ -1,0 +1,23 @@
+Invocation: /task-check storage (manual execution of SKILL.md)
+Command: npm test -- src/services/localStorageTaskRepository.test.ts --reporter=verbose
+
+> task-board-starter@0.0.0 test
+> vitest run src/services/localStorageTaskRepository.test.ts --reporter=verbose
+
+
+ RUN  v5.0.0 D:/REDEV/Fullstack/task-board-starter
+
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > seeds empty storage and returns six tasks 7ms
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > creates a task and persists the versioned envelope 3ms
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > updates status without dropping the other fields 1ms
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > removes only the selected task 2ms
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > recovers from invalid JSON and marks the result as recovered 2ms
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > wraps storage write failures in TaskRepositoryError 2ms
+ ✓ src/services/localStorageTaskRepository.test.ts > localStorageTaskRepository > resets only the starter storage key to the seed data 1ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  15:15:51
+   Duration  2.06s (environment 75%, setup 16%, transform 6%, import 2%, tests 1%)
+
+Exit code: 0

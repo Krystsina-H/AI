@@ -1,0 +1,27 @@
+Command: npm run check
+
+> task-board-starter@0.0.0 check
+> npm run lint && npm run typecheck && npm test
+
+
+> task-board-starter@0.0.0 lint
+> eslint .
+
+
+> task-board-starter@0.0.0 typecheck
+> tsc -b --pretty false
+
+
+> task-board-starter@0.0.0 test
+> vitest run
+
+
+ RUN  v5.0.0 D:/REDEV/Fullstack/task-board-starter
+
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  15:31:50
+   Duration  9.74s (tests 65%, environment 24%, setup 5%, transform 3%, import 3%)
+
+Exit code: 0
